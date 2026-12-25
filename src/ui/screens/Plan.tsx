@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { BUCKET_LABEL, CLASSES, LT, RISK_LABEL, aggregate, factor, nextMonth, recommend, valueOf } from "../../engine";
+import { BUCKET_LABEL, CLASSES, LT, RISK_LABEL, aggregate, factor, isActive, nextMonth, parseSignal, recommend, splitEquity, valueOf } from "../../engine";
 import { secondOpinion } from "../../data/api";
 import { editablePeople } from "../../data/model";
 import { useData } from "../../data/store";
@@ -110,6 +110,8 @@ export function Plan({ go }: { go: (tab: string) => void }) {
           </section>
         )}
 
+        <InvestBot equity={r.steps.filter((s) => s.kind === "Long-term" && s.bucket === "equity").reduce((t, s) => t + s.amount, 0)} />
+
         <SecondOpinion personId={person.id} />
 
         <section className="panel span2">
@@ -127,10 +129,34 @@ export function Plan({ go }: { go: (tab: string) => void }) {
               </tbody>
             </table>
           </div>
-          <p className="muted small">Signal tilts shift target weights. Set them by hand in Settings, or let a signal source such as InvestBot write them to the signals table.</p>
+          <p className="muted small">Signal tilts shift target weights. Set them by hand in Settings. InvestBot's tilts replace yours only once it is live and you've opted in.</p>
         </section>
       </div>
     </>
+  );
+}
+
+/** What InvestBot says, and whether this plan acts on it. */
+function InvestBot({ equity }: { equity: number }) {
+  const { ledger, remote } = useData();
+  const s = parseSignal(remote?.signal);
+  if (!ledger || !remote || !s?.sleeve) return null;
+  const optedIn = !!remote.profile?.settings?.useSignals;
+  const active = isActive(s, ledger.today);
+  const split = splitEquity(equity, s, optedIn, ledger.today);
+  const say = s.status === "research" ? "Still in research. Nothing here changes your plan: equity money goes to an index fund."
+    : s.status === "paper" ? `In paper trading for ${s.sleeve.paperMonths} month${s.sleeve.paperMonths === 1 ? "" : "s"}. Watch it; don't buy it. Equity money goes to an index fund.`
+    : !active ? "The last signal is out of date, so it isn't used. Equity money goes to an index fund."
+    : !optedIn ? "Live, but you haven't opted in under Settings. Equity money goes to an index fund."
+    : split.sleeve === 0 ? "Live, but this month's equity money is too little to split. All of it goes to an index fund."
+    : `Of this month's ${inr(equity)} for equity, up to ${inr(split.sleeve)} can go to the sleeve and ${inr(split.fund)} to an index fund.`;
+  return (
+    <section className="panel span2">
+      <div className="panel-h"><div><h2>InvestBot stock sleeve</h2><p className="muted small">{s.sleeve.name} · measured against {s.sleeve.benchmark} · {s.asOf}</p></div>
+        <span className={"tag" + (active && optedIn ? " good" : "")}>{active ? "live" : s.status === "live" ? "out of date" : s.status}</span></div>
+      <p className="small">{say}</p>
+      {s.sleeve.holdings.length > 0 && <details><summary className="small">{s.sleeve.holdings.length} companies in the sleeve</summary><p className="small muted">{s.sleeve.holdings.join(", ")}</p></details>}
+    </section>
   );
 }
 
