@@ -19,25 +19,52 @@ async function ok(q: PromiseLike<{ error: { message: string } | null }>) {
   if (error) throw new Error(error.message);
 }
 
+const PAGE = 1000; // the API never returns more rows than this at once, and does not say when it cut some off
+
+/** Every row the caller may see, page by page. `key` must identify a row, so that pages neither overlap nor skip. */
+async function all<T>(table: string, columns: string, key: string[]): Promise<T[]> {
+  const out: T[] = [];
+  for (;;) {
+    let q = sb().from(table).select(columns);
+    for (const k of key) q = q.order(k);
+    const page = await rows<T>(q.range(out.length, out.length + PAGE - 1) as any);
+    out.push(...page);
+    if (page.length < PAGE) return out;
+  }
+}
+
+/** Everything in one request (migration 0003). null when the database doesn't have the function yet. */
+async function loadAtOnce(): Promise<Omit<Remote, "userId" | "fetchedAt" | "familyFeed"> | null> {
+  const { data, error, status } = await sb().rpc("my_data");
+  if (error) {
+    if (status === 404) return null;
+    throw new Error(error.message);
+  }
+  return data;
+}
+
 export async function loadRemote(userId: string): Promise<Remote> {
+  const stamp = { userId, fetchedAt: new Date().toISOString() };
+  const once = await loadAtOnce();
+  if (once) return { ...once, ...stamp, familyFeed: true };
   const c = sb();
   const [profile, people, families, members, holdings, owners, snapshots, series, points, goals, links, signals] = await Promise.all([
     rows(c.from("profiles").select("id, display_name, settings").eq("id", userId)),
-    rows(c.from("people").select("*")),
-    rows(c.from("families").select("id, name, created_by")),
-    rows(c.from("family_members").select("family_id, person_id, role")),
-    rows(c.from("holdings").select("*")),
-    rows(c.from("holding_owners").select("holding_id, person_id, share")),
-    rows(c.from("holding_snapshots").select("holding_id, d, value, units").order("d")),
-    rows(c.from("price_series").select("id, owner_id, label, unit, price, note")),
-    rows(c.from("price_points").select("series_id, d, price").order("d")),
-    rows(c.from("goals").select("id, person_id, name, target, target_month, notes")),
-    rows(c.from("goal_links").select("goal_id, holding_id")),
+    all("people", "*", ["id"]),
+    all("families", "id, name, created_by", ["id"]),
+    all("family_members", "family_id, person_id, role", ["family_id", "person_id"]),
+    all("holdings", "*", ["id"]),
+    all("holding_owners", "holding_id, person_id, share", ["holding_id", "person_id"]),
+    all("holding_snapshots", "holding_id, d, value, units", ["d", "holding_id"]),
+    all("price_series", "id, owner_id, label, unit, price, note", ["id"]),
+    all("price_points", "series_id, d, price", ["d", "series_id"]),
+    all("goals", "id, person_id, name, target, target_month, notes", ["id"]),
+    all("goal_links", "goal_id, holding_id", ["goal_id", "holding_id"]),
     // "*" so the app works before and after migration 0002, which adds status and payload.
     rows(c.from("signals").select("*").order("as_of", { ascending: false }).order("id", { ascending: false }).limit(1)),
   ]);
   return {
-    userId, fetchedAt: new Date().toISOString(), profile: (profile[0] as any) ?? null,
+    ...stamp, familyFeed: false, profile: (profile[0] as any) ?? null,
     people: people as any, families: families as any, members: members as any, holdings: holdings as any,
     owners: owners as any, snapshots: snapshots as any, series: series as any, points: points as any,
     goals: goals as any, links: links as any, signal: (signals[0] as any) ?? null,
@@ -81,8 +108,10 @@ export async function createInvite(familyId: string): Promise<string> {
   if (error) throw new Error(error.message);
   return data.code;
 }
+/** Codes are letters and digits; people paste them with spaces and dashes. */
+const bare = (code: string) => code.replace(/[^a-z0-9]/gi, "");
 export async function joinFamily(code: string): Promise<void> {
-  const { error } = await sb().rpc("join_family", { invite_code: code });
+  const { error } = await sb().rpc("join_family", { invite_code: bare(code) });
   if (error) throw new Error(error.message);
 }
 export async function createClaim(personId: string): Promise<string> {
@@ -91,7 +120,7 @@ export async function createClaim(personId: string): Promise<string> {
   return data.code;
 }
 export async function claimPerson(code: string): Promise<void> {
-  const { error } = await sb().rpc("claim_person", { claim_code: code });
+  const { error } = await sb().rpc("claim_person", { claim_code: bare(code) });
   if (error) throw new Error(error.message);
 }
 

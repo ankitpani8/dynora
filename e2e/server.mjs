@@ -17,7 +17,8 @@ const TABLES = {
   holdings: ["id"], holding_owners: ["holding_id", "person_id"], holding_snapshots: ["holding_id", "d"],
   goals: ["id"], goal_links: ["goal_id", "holding_id"], signals: ["id"],
 };
-const RPCS = new Set(["join_family", "claim_person", "record_snapshot", "record_price"]);
+const RPCS = new Set(["join_family", "claim_person", "record_snapshot", "record_price", "my_data", "take_ai_credit"]);
+const MAX_ROWS = 1000; // Supabase's default: longer answers are cut off without a word
 const ident = (s) => {
   if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw Object.assign(new Error(`bad identifier ${s}`), { status: 400 });
   return `"${s}"`;
@@ -59,7 +60,7 @@ function parseFilters(params) {
   const where = [];
   const vals = [];
   for (const [k, v] of params) {
-    if (["select", "order", "limit", "on_conflict", "columns"].includes(k)) continue;
+    if (["select", "order", "limit", "offset", "on_conflict", "columns"].includes(k)) continue;
     const m = /^(eq|neq|in|is|gt|gte|lt|lte)\.(.*)$/s.exec(v);
     if (!m) throw Object.assign(new Error(`unsupported filter ${k}=${v}`), { status: 400 });
     const col = ident(k);
@@ -101,7 +102,7 @@ async function rest(req, url, uid, body) {
     let sql = `select ${cols} from ${t}${where}`;
     const ord = p.get("order");
     if (ord) sql += " order by " + ord.split(",").map((o) => { const [c, d] = o.split("."); return `${ident(c)} ${d === "desc" ? "desc" : "asc"}`; }).join(", ");
-    if (p.get("limit")) sql += ` limit ${Number(p.get("limit"))}`;
+    sql += ` limit ${Math.min(Number(p.get("limit") ?? MAX_ROWS), MAX_ROWS)} offset ${Number(p.get("offset") ?? 0)}`;
     const r = await asUser(uid, (c) => c.query(sql, vals));
     return { status: 200, json: single ? r.rows[0] ?? null : r.rows };
   }
@@ -189,7 +190,7 @@ http.createServer(async (req, res) => {
     res.writeHead(out.status, { ...cors, "content-type": "application/json" });
     res.end(out.json == null ? (out.status === 204 ? "" : "null") : JSON.stringify(out.json));
   } catch (e) {
-    const status = e.status ?? (e.code === "42501" ? 403 : 400);
+    const status = e.status ?? (e.code === "42501" ? 403 : e.code === "42883" ? 404 : 400); // 42883: no such function
     if (process.env.E2E_LOG) console.error(req.method, req.url, e.message);
     res.writeHead(status, { ...cors, "content-type": "application/json" });
     res.end(JSON.stringify({ code: e.code ?? String(status), message: e.message, details: e.detail ?? null, hint: null }));

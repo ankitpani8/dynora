@@ -33,7 +33,7 @@ The publishable (anon) key in `.env.production` is meant to be public. It identi
 
 ## One-time setup
 
-1. **Database:** Supabase → SQL Editor → New query → paste all of `supabase/migrations/0001_init.sql` → Run.
+1. **Database:** Supabase → SQL Editor → New query → paste all of `supabase/migrations/0001_init.sql` → Run. Then the same with `0002_signal_contract.sql` and `0003_scale.sql`, in that order. How the app holds up at a million users: `docs/SCALE.md`.
 2. **Auth URLs:** Supabase → Authentication → URL Configuration
    - Site URL: `https://ankitpani8.github.io/dynora/`
    - Redirect URLs: add `https://ankitpani8.github.io/dynora/**` and `http://localhost:5173/**`
@@ -59,7 +59,7 @@ supabase secrets set ANTHROPIC_API_KEY=sk-ant-... --project-ref yvghuvpqpaoantpe
 Without it, the rules engine works as normal and the button explains that the review isn't set up.
 
 ### Optional: InvestBot signals
-1. Supabase → SQL Editor → paste `supabase/migrations/0002_signal_contract.sql` → Run (once).
+1. Migration `0002_signal_contract.sql` must have been run (see above).
 2. In InvestBot, `python main.py slow dynora` prints an `insert into public.signals …` statement. Paste and run it in the same editor.
 
 A signal carries a status, and Dynora acts on it accordingly (`src/engine/signal.ts`):
@@ -90,10 +90,10 @@ npm run android:apk  # needs the Android SDK locally; CI does this for you
 
 ## End-to-end test
 
-`e2e/server.mjs` stands in for Supabase's REST and auth APIs over a local Postgres running the real migration and RLS, so the real UI runs against the real privacy rules. `e2e/journey.cjs` drives three people through the app in separate browsers: an owner imports a family; a relative signs up, must see none of it, sets up his own family and imports a shared copy of the owner's partner; the partner takes over her own profile and joins both families. 26 checks cover visibility and edit rights at every step. Names and figures come from the export it's given; `e2e/fixtures/sample-export.json` is a made-up family.
+`e2e/server.mjs` stands in for Supabase's REST and auth APIs over a local Postgres running the real migration and RLS, so the real UI runs against the real privacy rules. `e2e/journey.cjs` drives three people through the app in separate browsers: an owner imports a family; a relative signs up, must see none of it, sets up his own family and imports a shared copy of the owner's partner; the partner takes over her own profile and joins both families. 27 checks cover visibility and edit rights at every step. Names and figures come from the export it's given; `e2e/fixtures/sample-export.json` is a made-up family.
 
 ```bash
-createdb e2e && psql -d e2e -f supabase/tests/shim.sql -f supabase/migrations/0001_init.sql
+createdb e2e && psql -d e2e -f supabase/tests/shim.sql -f supabase/migrations/0001_init.sql -f supabase/migrations/0002_signal_contract.sql -f supabase/migrations/0003_scale.sql
 PGDATABASE=e2e node e2e/server.mjs &
 VITE_SUPABASE_URL=http://127.0.0.1:54321 VITE_SUPABASE_ANON_KEY=test npx vite build --outDir /tmp/dynora-e2e
 npx vite preview --outDir /tmp/dynora-e2e --port 4174 &

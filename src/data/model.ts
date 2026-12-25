@@ -40,6 +40,8 @@ export interface Remote {
   goals: GoalRow[];
   links: LinkRow[];
   signal: SignalRow | null;
+  /** The database keeps a "something changed" row per family (migration 0003). Missing in copies cached before it. */
+  familyFeed?: boolean;
 }
 
 const n = (v: unknown): number | null => (v == null ? null : Number(v));

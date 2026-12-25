@@ -14,6 +14,13 @@ Deno.serve(async (req) => {
   try {
     const key = Deno.env.get("ANTHROPIC_API_KEY");
     if (!key) return json({ error: "ANTHROPIC_API_KEY is not set for this function." }, 500);
+    // One allowance per person per day (migration 0003), so a single account can't run up the bill.
+    const credit = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/take_ai_credit`, {
+      method: "POST", body: "{}",
+      headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", authorization: req.headers.get("authorization") ?? "", "content-type": "application/json" },
+    });
+    if (!credit.ok) return json({ error: "Could not check today's allowance. Has migration 0003 been run?" }, 503);
+    if ((await credit.json()) !== true) return json({ error: "You've used today's reviews. Try again tomorrow." }, 429);
     const { prompt } = await req.json();
     if (typeof prompt !== "string" || !prompt || prompt.length > 60000) return json({ error: "Send a prompt under 60,000 characters." }, 400);
     const r = await fetch("https://api.anthropic.com/v1/messages", {

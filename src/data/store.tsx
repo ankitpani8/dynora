@@ -28,6 +28,7 @@ const Ctx = createContext<DataState | null>(null);
 
 const cacheKey = (uid: string) => `dynora:remote:${uid}`;
 const scopeKey = "dynora:scope";
+const REFRESH_AFTER = 30_000; // coming back to the app reloads data older than this
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -95,19 +96,34 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => { alive = false; };
   }, [uid, reload]);
 
-  // Live updates: any change anyone makes that this account can see triggers a quiet refresh.
+  // Live updates, only while they can matter: an open app whose family includes someone else with a login.
+  // It watches one row per family. (Before migration 0003: every table, as before.)
+  const watch = useMemo(() => {
+    if (!remote || remote.userId !== uid) return "";
+    if (!remote.familyFeed) return "tables";
+    const others = new Set(remote.people.filter((p) => p.user_id && p.user_id !== uid).map((p) => p.id));
+    return [...new Set(remote.members.filter((m) => others.has(m.person_id)).map((m) => m.family_id))].sort().slice(0, 100).join(",");
+  }, [remote, uid]);
+  const fetchedAt = useRef(0);
+  useEffect(() => { fetchedAt.current = remote ? Date.parse(remote.fetchedAt) : 0; }, [remote]);
   useEffect(() => {
-    if (!supabase || !uid) return;
+    if (!uid) return;
+    const vis = () => { if (document.visibilityState === "visible" && Date.now() - fetchedAt.current > REFRESH_AFTER) reload(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => document.removeEventListener("visibilitychange", vis);
+  }, [uid, reload]);
+  useEffect(() => {
+    if (!supabase || !uid || !watch) return;
     let t: ReturnType<typeof setTimeout> | undefined;
     const bump = () => { clearTimeout(t); t = setTimeout(() => reload(), 600); };
     const ch = supabase.channel("dynora-live");
-    for (const table of ["people", "families", "family_members", "holdings", "holding_owners", "holding_snapshots", "price_series", "price_points", "goals", "goal_links"])
-      ch.on("postgres_changes", { event: "*", schema: "public", table }, bump);
+    if (watch === "tables") {
+      for (const table of ["people", "families", "family_members", "holdings", "holding_owners", "holding_snapshots", "price_series", "price_points", "goals", "goal_links"])
+        ch.on("postgres_changes", { event: "*", schema: "public", table }, bump);
+    } else ch.on("postgres_changes", { event: "*", schema: "public", table: "family_changes", filter: `family_id=in.(${watch})` }, bump);
     ch.subscribe();
-    const vis = () => { if (document.visibilityState === "visible") bump(); };
-    document.addEventListener("visibilitychange", vis);
-    return () => { clearTimeout(t); supabase!.removeChannel(ch); document.removeEventListener("visibilitychange", vis); };
-  }, [uid, reload]);
+    return () => { clearTimeout(t); supabase!.removeChannel(ch); };
+  }, [uid, reload, watch]);
 
   const ledger = useMemo(() => (remote ? toLedger(remote, todayIso()) : null), [remote]);
   const scopes = useMemo(() => (remote && ledger ? scopeOptions(remote, ledger) : []), [remote, ledger]);

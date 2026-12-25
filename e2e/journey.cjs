@@ -100,7 +100,7 @@ async function heroValue(page) { return (await page.locator(".hero .big").innerT
   await owner.page.keyboard.press("Escape");
   await partnerRow.getByRole("button", { name: "Hand over" }).click();
   const handover = (await owner.page.locator(".sheet .code").innerText()).trim();
-  check(/^[A-Z0-9]{8}$/.test(handover), "owner: hand-over code issued for the partner");
+  check(/^[A-Z0-9]{8}([A-Z0-9]{8})?$/.test(handover), "owner: hand-over code issued for the partner");
   await owner.page.keyboard.press("Escape");
 
   // ── 2. The partner's relative signs up: sees nothing of the owner's, sets up his own family ──
@@ -147,7 +147,7 @@ async function heroValue(page) { return (await page.locator(".hero .big").innerT
   await go(relative.page, "people");
   await relative.page.getByRole("button", { name: "Invite someone" }).click();
   const invite = (await relative.page.locator(".sheet .code").innerText()).trim();
-  check(/^[A-Z0-9]{8}$/.test(invite), "relative: gets an invite code for his family");
+  check(/^[A-Z0-9]{8}([A-Z0-9]{8})?$/.test(invite), "relative: gets an invite code for his family");
   await relative.page.keyboard.press("Escape");
 
   // ── 3. The partner gets her own login, takes over her profile, joins her brother's family too ──
