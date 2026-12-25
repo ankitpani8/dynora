@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BUCKET_LABEL, LT, RISK_LABEL, type Risk, type Settings as S } from "../../engine";
+import { BUCKET_LABEL, LT, RISK_LABEL, mergeSettings, parseSignal, type Risk, type Settings as S } from "../../engine";
 import { saveSettings } from "../../data/api";
 import { useData, useMutate } from "../../data/store";
 import { supabase } from "../../lib/supabase";
@@ -10,14 +10,20 @@ export function Settings() {
   const { ledger, remote, session } = useData();
   const mutate = useMutate();
   const toast = useToast();
-  const [cfg, setCfg] = useState<S | null>(ledger ? JSON.parse(JSON.stringify(ledger.settings)) : null);
+  // Edit the stored numbers, not ledger.settings: those may already carry a signal's values, and saving
+  // them would turn the signal's numbers into the user's own.
+  const own = () => (remote ? mergeSettings(remote.profile?.settings) : null);
+  const [cfg, setCfg] = useState<S | null>(own);
   const [useSignals, setUseSignals] = useState(!!remote?.profile?.settings?.useSignals);
+  const [useAssumptions, setUseAssumptions] = useState(!!remote?.profile?.settings?.useSignalAssumptions);
   const [importing, setImporting] = useState(false);
-  useEffect(() => { if (ledger && !cfg) setCfg(JSON.parse(JSON.stringify(ledger.settings))); }, [ledger, cfg]);
+  useEffect(() => { if (!cfg) setCfg(own()); }, [remote, cfg]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ledger || !remote || !cfg || !session) return null;
+  const signal = parseSignal(remote.signal);
+  const offered = signal ? LT.filter((b) => signal.assumptions[b]) : [];
   const n = (v: string) => (v === "" ? 0 : Number(v));
   const save = async () => {
-    const stored = { ...cfg, signalSource: useSignals ? "Signals table" : cfg.signalSource || "Manual", useSignals };
+    const stored = { ...cfg, signalSource: "Manual", useSignals, useSignalAssumptions: useAssumptions };
     const err = await mutate(() => saveSettings(remote.userId, stored));
     toast(err ?? "Settings saved", !!err);
   };
@@ -52,13 +58,14 @@ export function Settings() {
                 <tr key={b}><td>{BUCKET_LABEL[b]}</td>
                   <td><input style={{ width: 70 }} type="number" step={0.1} value={cfg.assumptions[b].ret} onChange={(e) => setCfg({ ...cfg, assumptions: { ...cfg.assumptions, [b]: { ...cfg.assumptions[b], ret: n(e.target.value) } } })} /></td>
                   <td><input style={{ width: 70 }} type="number" step={0.5} value={cfg.assumptions[b].vol} onChange={(e) => setCfg({ ...cfg, assumptions: { ...cfg.assumptions, [b]: { ...cfg.assumptions[b], vol: Math.max(0, n(e.target.value)) } } })} /></td>
-                  <td><input style={{ width: 70 }} type="number" step={1} value={cfg.views[b]} disabled={useSignals} onChange={(e) => setCfg({ ...cfg, views: { ...cfg.views, [b]: n(e.target.value) } })} /></td></tr>
+                  <td><input style={{ width: 70 }} type="number" step={1} value={cfg.views[b]} onChange={(e) => setCfg({ ...cfg, views: { ...cfg.views, [b]: n(e.target.value) } })} /></td></tr>
               ))}
             </tbody>
           </table>
         </div>
-        <label className="check"><input type="checkbox" checked={useSignals} onChange={(e) => setUseSignals(e.target.checked)} /> Take tilts from the latest signal (for example InvestBot){remote.signal ? ` · latest: ${remote.signal.source}, ${remote.signal.as_of}` : " · none received yet"}</label>
-        <p className="muted small">Targets that don't sum to 100 are scaled to fit. A tilt of +5 adds five points to that asset type's target for every profile.</p>
+        <label className="check"><input type="checkbox" checked={useSignals} onChange={(e) => setUseSignals(e.target.checked)} /> Follow InvestBot's tilts and stock sleeve once it is live{signal ? ` · latest: ${signal.asOf}, ${signal.status}` : " · nothing received yet"}</label>
+        <label className="check"><input type="checkbox" checked={useAssumptions} onChange={(e) => setUseAssumptions(e.target.checked)} /> Use InvestBot's return and volatility estimates{offered.length ? `: ${offered.map((b) => `${BUCKET_LABEL[b].toLowerCase()} ${signal!.assumptions[b]!.ret}% ± ${signal!.assumptions[b]!.vol}%`).join(", ")}` : " · none received yet"}</label>
+        <p className="muted small">Targets that don't sum to 100 are scaled to fit. A tilt of +5 adds five points to that asset type's target for every profile. Your own tilts apply unless a live, recent signal replaces them.</p>
       </section>
 
       <section className="panel">

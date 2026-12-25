@@ -1,7 +1,9 @@
 // Database row shapes and the mapping from rows to the engine's Ledger.
-import { mergeSettings, type Holding, type HoldingClass, type Ledger, type Liquidity, type Person, type Risk, type Settings } from "../engine";
+import { applySignal, mergeSettings, parseSignal, type Holding, type HoldingClass, type Ledger, type Liquidity, type Person, type Risk, type Settings } from "../engine";
 
-export interface ProfileRow { id: string; display_name: string; settings: Partial<Settings> & { useSignals?: boolean } }
+/** Settings as stored: the user's own numbers plus which parts of a signal they opted into. */
+export type StoredSettings = Partial<Settings> & { useSignals?: boolean; useSignalAssumptions?: boolean };
+export interface ProfileRow { id: string; display_name: string; settings: StoredSettings }
 export interface PersonRow {
   id: string; user_id: string | null; manager_id: string | null; name: string; relation: string; color: string;
   risk: Risk; income: number; expenses: number | null; notes: string; sort: number;
@@ -20,7 +22,7 @@ export interface SeriesRow { id: string; owner_id: string; label: string; unit: 
 export interface PointRow { series_id: string; d: string; price: number }
 export interface GoalRow { id: string; person_id: string; name: string; target: number; target_month: string; notes: string }
 export interface LinkRow { goal_id: string; holding_id: string }
-export interface SignalRow { source: string; as_of: string; views: Record<string, number> }
+export interface SignalRow { source: string; as_of: string; views: Record<string, number>; status?: string; payload?: unknown }
 
 /** Everything the signed-in account can see, as fetched. Cached offline as-is. */
 export interface Remote {
@@ -61,11 +63,9 @@ export function toLedger(r: Remote, today: string): Ledger {
     owners: (ownersBy[h.id] ?? []).map((o) => ({ personId: o.person_id, share: Number(o.share) || 1 })),
     history: (snapsBy[h.id] ?? []).map((s) => ({ d: s.d, v: n(s.value), u: n(s.units) })).sort((a, b) => a.d.localeCompare(b.d)),
   }));
-  const settings = mergeSettings(r.profile?.settings);
-  if (r.profile?.settings?.useSignals && r.signal) {
-    settings.views = { ...settings.views, ...r.signal.views } as Settings["views"];
-    settings.signalSource = `${r.signal.source} (${r.signal.as_of})`;
-  }
+  const stored = r.profile?.settings;
+  const settings = applySignal(mergeSettings(stored), parseSignal(r.signal),
+    { tilts: !!stored?.useSignals, assumptions: !!stored?.useSignalAssumptions }, today);
   return {
     today,
     people,

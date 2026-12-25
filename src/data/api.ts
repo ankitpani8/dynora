@@ -1,7 +1,7 @@
 // All reads and writes to Supabase. Row-level security decides what each call can see or change.
 import { sb } from "../lib/supabase";
-import type { Holding, Owner, Person, Settings } from "../engine";
-import type { Remote } from "./model";
+import type { Holding, Owner, Person } from "../engine";
+import type { Remote, StoredSettings } from "./model";
 
 async function rows<T>(q: PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
   const { data, error } = await q;
@@ -33,7 +33,8 @@ export async function loadRemote(userId: string): Promise<Remote> {
     rows(c.from("price_points").select("series_id, d, price").order("d")),
     rows(c.from("goals").select("id, person_id, name, target, target_month, notes")),
     rows(c.from("goal_links").select("goal_id, holding_id")),
-    rows(c.from("signals").select("source, as_of, views").order("as_of", { ascending: false }).limit(1)),
+    // "*" so the app works before and after migration 0002, which adds status and payload.
+    rows(c.from("signals").select("*").order("as_of", { ascending: false }).order("id", { ascending: false }).limit(1)),
   ]);
   return {
     userId, fetchedAt: new Date().toISOString(), profile: (profile[0] as any) ?? null,
@@ -44,7 +45,7 @@ export async function loadRemote(userId: string): Promise<Remote> {
 }
 
 // ── profile & settings ──
-export const saveSettings = (userId: string, settings: Partial<Settings> & { useSignals?: boolean }) =>
+export const saveSettings = (userId: string, settings: StoredSettings) =>
   ok(sb().from("profiles").update({ settings }).eq("id", userId));
 export const saveDisplayName = (userId: string, display_name: string) => ok(sb().from("profiles").update({ display_name }).eq("id", userId));
 

@@ -6,7 +6,7 @@ A family money ledger that runs as a web app, an installable PWA (Android, iPhon
 - **Holdings anywhere**: bank, Groww, EPF, FDs, LIC, gold, land, foreign cash. Offline assets are tracked in units (grams, sq ft, EUR, ETF units) × a price series you update, so one price change revalues everything that uses it.
 - **Next month's cash flow** per person, with contributions charged to whoever pays them (for example a monthly gift into a parent's FD).
 - **Goals** that count savings already set aside and money already flowing in.
-- **Where the next rupee goes**: a deterministic rules engine (emergency fund → goals under 7 years → fill the asset type furthest below target), with signal tilts as the hook for InvestBot.
+- **Where the next rupee goes**: a deterministic rules engine (emergency fund → goals under 7 years → fill the asset type furthest below target), with a status-gated signal as the hook for InvestBot.
 - **Simulator**: a Monte Carlo of each strategy for new money, with bad/median/good outcomes per asset type and the odds of paying for goals on time.
 - **Everyone has their own login.** Families are opt-in groups. People without a login (for example parents) can be managed by someone else, and can take over their own profile later with a hand-over code.
 
@@ -59,11 +59,18 @@ supabase secrets set ANTHROPIC_API_KEY=sk-ant-... --project-ref yvghuvpqpaoantpe
 Without it, the rules engine works as normal and the button explains that the review isn't set up.
 
 ### Optional: InvestBot signals
-InvestBot (or any signal source) inserts a row with the service-role key:
-```sql
-insert into public.signals (source, as_of, views) values ('InvestBot', current_date, '{"equity": 5, "gold": -3}');
-```
-Views are tilts in percentage points. Each user opts in under Settings → "Take tilts from the latest signal".
+1. Supabase → SQL Editor → paste `supabase/migrations/0002_signal_contract.sql` → Run (once).
+2. In InvestBot, `python main.py slow kosh` prints an `insert into public.signals …` statement. Paste and run it in the same editor.
+
+A signal carries a status, and Kosh acts on it accordingly (`src/engine/signal.ts`):
+
+| status | what Kosh does |
+|---|---|
+| `research`, `paper` | shows it on the Plan screen, changes nothing |
+| `live`, 45 days old or newer | applies tilts (at most ±10 points) and lets the stock sleeve take up to 25% of new equity money, for users who opted in |
+| `live`, older | ignores it and says so |
+
+Return and volatility estimates are a separate opt-in and describe the index, never the sleeve's hoped-for edge. Kosh always decides how much goes into equity; InvestBot only decides what sits inside a capped part of it, and never sees anyone's money.
 
 ## Install
 
