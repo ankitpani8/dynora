@@ -179,12 +179,9 @@ function roundAlloc(obj: Partial<Mix>, unit: number): Partial<Mix> {
   const total = keys.reduce((s, k) => s + (obj[k] ?? 0), 0);
   const out: Partial<Mix> = {};
   const big = [...keys].sort((a, b) => (obj[b] ?? 0) - (obj[a] ?? 0))[0];
-  let acc = 0;
-  for (const k of keys) {
-    if (k === big) continue;
-    out[k] = Math.round((obj[k] ?? 0) / unit) * unit;
-    acc += out[k]!;
-  }
+  const rest = (to: (x: number) => number) => keys.filter((k) => k !== big).reduce((s, k) => s + (out[k] = to((obj[k] ?? 0) / unit) * unit), 0);
+  let acc = rest(Math.round);
+  if (acc > total) acc = rest(Math.floor); // rounding several small amounts up must not spend more than there is
   if (big) out[big] = Math.max(0, Math.round(total) - acc);
   return out;
 }
