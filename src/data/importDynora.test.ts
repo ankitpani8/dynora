@@ -46,7 +46,7 @@ const fake = {
 });
 vi.mock("../lib/supabase", () => ({ sb: () => fake, supabase: fake, isConfigured: true, appUrl: () => "" }));
 
-import { guessMe, importKosh, parseExport } from "./importKosh";
+import { guessMe, importDynora, parseExport } from "./importDynora";
 
 const sample = {
   members: {
@@ -74,7 +74,7 @@ describe("import", () => {
 
   it("maps people, holdings, prices, goals and a family", async () => {
     db.people = [{ id: "self", user_id: "u1", name: "Starter" }];
-    const r = await importKosh(parseExport(JSON.stringify(sample)), { userId: "u1", selfId: "self", meKey: "me", familyName: "Fam" }, () => {});
+    const r = await importDynora(parseExport(JSON.stringify(sample)), { userId: "u1", selfId: "self", meKey: "me", familyName: "Fam" }, () => {});
     expect(r).toEqual({ people: 2, holdings: 3, goals: 1 });
     // "me" updates the existing self person; others become managed people.
     expect(db.people.find((p) => p.id === "self")!.name).toBe("Asha");

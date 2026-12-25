@@ -12,8 +12,8 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      KOSH_VERSION_CODE: ${{ github.run_number }}
-      KOSH_VERSION_NAME: 1.0.${{ github.run_number }}
+      DYNORA_VERSION_CODE: ${{ github.run_number }}
+      DYNORA_VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,28 +30,28 @@ jobs:
       # Optional stable signing key (see README). Without it the APK is signed with a throwaway debug key.
       - name: Restore signing key
         env:
-          KEYSTORE_B64: ${{ secrets.KOSH_KEYSTORE_BASE64 }}
+          KEYSTORE_B64: ${{ secrets.DYNORA_KEYSTORE_BASE64 || secrets.KOSH_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/kosh.jks"
-            echo "KOSH_KEYSTORE_PATH=$RUNNER_TEMP/kosh.jks" >> "$GITHUB_ENV"
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/dynora.jks"
+            echo "DYNORA_KEYSTORE_PATH=$RUNNER_TEMP/dynora.jks" >> "$GITHUB_ENV"
           fi
       - name: Build APK
         env:
-          KOSH_KEYSTORE_PASSWORD: ${{ secrets.KOSH_KEYSTORE_PASSWORD }}
-          KOSH_KEY_ALIAS: ${{ secrets.KOSH_KEY_ALIAS }}
-          KOSH_KEY_PASSWORD: ${{ secrets.KOSH_KEY_PASSWORD }}
+          DYNORA_KEYSTORE_PASSWORD: ${{ secrets.DYNORA_KEYSTORE_PASSWORD || secrets.KOSH_KEYSTORE_PASSWORD }}
+          DYNORA_KEY_ALIAS: ${{ secrets.DYNORA_KEY_ALIAS || secrets.KOSH_KEY_ALIAS }}
+          DYNORA_KEY_PASSWORD: ${{ secrets.DYNORA_KEY_PASSWORD || secrets.KOSH_KEY_PASSWORD }}
         run: cd android && chmod +x gradlew && ./gradlew --no-daemon assembleRelease
-      - run: cp android/app/build/outputs/apk/release/app-release.apk family-kosh.apk
+      - run: cp android/app/build/outputs/apk/release/app-release.apk dynora.apk
       - uses: actions/upload-artifact@v4
-        with: { name: family-kosh-apk, path: family-kosh.apk }
+        with: { name: dynora-apk, path: dynora.apk }
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: Family Kosh 1.0.${{ github.run_number }}
+          name: Dynora 1.0.${{ github.run_number }}
           make_latest: true
-          files: family-kosh.apk
+          files: dynora.apk
           body: |
             Android build from ${{ github.sha }}.
-            Install: download family-kosh.apk on your phone, open it, and allow installs from your browser or file manager when Android asks.
+            Install: download dynora.apk on your phone, open it, and allow installs from your browser or file manager when Android asks.

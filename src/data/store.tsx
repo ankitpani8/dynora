@@ -26,8 +26,8 @@ interface DataState {
 
 const Ctx = createContext<DataState | null>(null);
 
-const cacheKey = (uid: string) => `kosh:remote:${uid}`;
-const scopeKey = "kosh:scope";
+const cacheKey = (uid: string) => `dynora:remote:${uid}`;
+const scopeKey = "dynora:scope";
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -100,7 +100,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (!supabase || !uid) return;
     let t: ReturnType<typeof setTimeout> | undefined;
     const bump = () => { clearTimeout(t); t = setTimeout(() => reload(), 600); };
-    const ch = supabase.channel("kosh-live");
+    const ch = supabase.channel("dynora-live");
     for (const table of ["people", "families", "family_members", "holdings", "holding_owners", "holding_snapshots", "price_series", "price_points", "goals", "goal_links"])
       ch.on("postgres_changes", { event: "*", schema: "public", table }, bump);
     ch.subscribe();

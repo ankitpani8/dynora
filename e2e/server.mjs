@@ -194,4 +194,4 @@ http.createServer(async (req, res) => {
     res.writeHead(status, { ...cors, "content-type": "application/json" });
     res.end(JSON.stringify({ code: e.code ?? String(status), message: e.message, details: e.detail ?? null, hint: null }));
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`kosh test api on :${PORT}`));
+}).listen(PORT, "127.0.0.1", () => console.log(`dynora test api on :${PORT}`));

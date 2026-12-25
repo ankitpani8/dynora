@@ -1,4 +1,4 @@
-package in.familykosh.app;
+package in.dynora.app;
 
 import com.getcapacitor.BridgeActivity;
 

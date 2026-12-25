@@ -1,17 +1,17 @@
 // Moving people between accounts: export someone as a file or text, and import such a file.
 import { useMemo, useState, type ChangeEvent } from "react";
 import { buildExport, exportFileName } from "../data/exportPerson";
-import { guessMe, importKosh, parseExport, type KoshExport } from "../data/importKosh";
+import { guessMe, importDynora, parseExport, type DynoraExport } from "../data/importDynora";
 import { useData } from "../data/store";
 import { Modal, useToast } from "./components/kit";
 
 /** Pick a file or paste text, then show the import options. */
 export function ImportSheet({ onClose }: { onClose: () => void }) {
   const toast = useToast();
-  const [x, setX] = useState<KoshExport | null>(null);
+  const [x, setX] = useState<DynoraExport | null>(null);
   const [text, setText] = useState("");
   const load = (raw: string) => {
-    try { setX(parseExport(raw)); } catch (e) { toast(e instanceof SyntaxError ? "That isn't a Family Kosh export. Check you copied all of it." : e instanceof Error ? e.message : String(e), true); }
+    try { setX(parseExport(raw)); } catch (e) { toast(e instanceof SyntaxError ? "That isn't a Dynora export. Check you copied all of it." : e instanceof Error ? e.message : String(e), true); }
   };
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -21,7 +21,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   if (x) return <ImportOptions x={x} onClose={onClose} />;
   return (
     <Modal title="Import people and their money" onClose={onClose}>
-      <p className="small">Use a Family Kosh export: a <span className="mono">.json</span> file someone shared with you, or the text they copied from "Share a copy".</p>
+      <p className="small">Use a Dynora export: a <span className="mono">.json</span> file someone shared with you, or the text they copied from "Share a copy".</p>
       <label className="btn" style={{ justifySelf: "start" }}>Choose a file<input type="file" accept="application/json,.json,text/plain" hidden onChange={onFile} /></label>
       <label className="field">Or paste the text
         <textarea id="import-text" value={text} onChange={(e) => setText(e.target.value)} placeholder='{"members": …' style={{ minHeight: 90, fontFamily: "var(--f-mono)", fontSize: 12 }} />
@@ -31,7 +31,7 @@ export function ImportSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-function ImportOptions({ x, onClose }: { x: KoshExport; onClose: () => void }) {
+function ImportOptions({ x, onClose }: { x: DynoraExport; onClose: () => void }) {
   const { remote, selfId, reload } = useData();
   const toast = useToast();
   const members = Object.entries(x.members);
@@ -47,7 +47,7 @@ function ImportOptions({ x, onClose }: { x: KoshExport; onClose: () => void }) {
   const run = async () => {
     setBusy(true);
     try {
-      const r = await importKosh(x, {
+      const r = await importDynora(x, {
         userId: remote.userId, selfId, meKey: me,
         familyName: target === "new" ? family.trim() || "Our family" : null,
         familyId: target !== "new" && target !== "none" ? target : null,
@@ -111,7 +111,7 @@ export function ExportSheet({ personIds, onClose }: { personIds: string[]; onClo
   return (
     <Modal title={`Share a copy of ${names.join(" & ")}`} onClose={onClose}>
       <p className="small">
-        Makes a copy of {names.join(" & ")}'s details, {Object.keys(data.holdings).length} holdings and {Object.keys(data.goals).length} goals that someone else can import into their own Family Kosh. It's a snapshot: later changes on either side don't sync.
+        Makes a copy of {names.join(" & ")}'s details, {Object.keys(data.holdings).length} holdings and {Object.keys(data.goals).length} goals that someone else can import into their own Dynora. It's a snapshot: later changes on either side don't sync.
       </p>
       <div className="note small">
         For a live link instead, {names.length === 1 ? names[0] : "they"} can get their own login: use <b>Hand over</b> on the People screen, then they join the other family with its invite code. One profile, visible in both families, always up to date.

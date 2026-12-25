@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
-// Relative base so the same build works on GitHub Pages (/family-kosh/) and inside the Android app.
+// Relative base so the same build works on GitHub Pages (/dynora/) and inside the Android app.
 export default defineConfig({
   base: "./",
   plugins: [
@@ -12,8 +12,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ["icons/favicon.svg", "icons/apple-touch-icon.png"],
       manifest: {
-        name: "Family Kosh",
-        short_name: "Kosh",
+        name: "Dynora",
+        short_name: "Dynora",
         description: "Your family's money in one place: net worth, holdings, next month's plan and long-term projections.",
         id: "./",
         start_url: "./",

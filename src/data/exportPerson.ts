@@ -1,12 +1,12 @@
-// Export one or more people as a Family Kosh file that another account can import as people it manages.
+// Export one or more people as a Dynora file that another account can import as people it manages.
 // Joint holdings with someone outside the export are cut down to the exported share, so nothing is
 // double-counted, and contributions paid by someone outside the export are dropped.
 import { factor, type Ledger } from "../engine";
-import type { KoshExport } from "./importKosh";
+import type { DynoraExport } from "./importDynora";
 
-export function buildExport(ledger: Ledger, personIds: string[]): KoshExport {
+export function buildExport(ledger: Ledger, personIds: string[]): DynoraExport {
   const set = new Set(personIds);
-  const out: KoshExport = { members: {}, holdings: {}, prices: {}, goals: {} };
+  const out: DynoraExport = { members: {}, holdings: {}, prices: {}, goals: {} };
   ledger.people.filter((p) => set.has(p.id)).forEach((p, i) => {
     out.members[p.id] = { name: p.name, relation: p.isMe ? "" : p.relation, color: p.color, risk: p.risk, income: p.income, expenses: p.expenses, notes: p.notes, order: i };
   });
@@ -38,5 +38,5 @@ export function buildExport(ledger: Ledger, personIds: string[]): KoshExport {
 
 export function exportFileName(names: string[]): string {
   const slug = names.join("-").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "people";
-  return `family-kosh-${slug}.json`;
+  return `dynora-${slug}.json`;
 }

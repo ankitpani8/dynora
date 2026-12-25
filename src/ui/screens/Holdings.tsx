@@ -11,7 +11,7 @@ type GroupBy = "place" | "owner" | "type";
 export function Holdings() {
   const { ledger, remote, scope } = useData();
   const open = useSheet();
-  const [group, setGroup] = useState<GroupBy>(() => { try { return (localStorage.getItem("kosh:group") as GroupBy) || "place"; } catch { return "place"; } });
+  const [group, setGroup] = useState<GroupBy>(() => { try { return (localStorage.getItem("dynora:group") as GroupBy) || "place"; } catch { return "place"; } });
   if (!ledger || !remote || !scope) return null;
   const S = new Set(scope.people);
   const personName = (id: string) => ledger.people.find((p) => p.id === id)?.name ?? "Someone";
@@ -24,7 +24,7 @@ export function Holdings() {
   for (const h of list) (groups[keyOf(h)] ??= []).push(h);
   const sum = (hs: Holding[]) => hs.reduce((t, h) => { const v = valueOf(ledger, h); return t + (v == null || !h.includeInNW ? 0 : v * factor(h, S)); }, 0);
   const keys = Object.keys(groups).sort((a, b) => sum(groups[b]) - sum(groups[a]));
-  const setG = (g: GroupBy) => { setGroup(g); try { localStorage.setItem("kosh:group", g); } catch { /* ignore */ } };
+  const setG = (g: GroupBy) => { setGroup(g); try { localStorage.setItem("dynora:group", g); } catch { /* ignore */ } };
 
   return (
     <div className="grid">

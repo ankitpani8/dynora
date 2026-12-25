@@ -1,4 +1,4 @@
-# Family Kosh
+# Dynora
 
 A family money ledger that runs as a web app, an installable PWA (Android, iPhone, desktop) and an Android APK, all from one codebase.
 
@@ -35,21 +35,21 @@ The publishable (anon) key in `.env.production` is meant to be public. It identi
 
 1. **Database:** Supabase → SQL Editor → New query → paste all of `supabase/migrations/0001_init.sql` → Run.
 2. **Auth URLs:** Supabase → Authentication → URL Configuration
-   - Site URL: `https://ankitpani8.github.io/family-kosh/`
-   - Redirect URLs: add `https://ankitpani8.github.io/family-kosh/**` and `http://localhost:5173/**`
+   - Site URL: `https://ankitpani8.github.io/dynora/`
+   - Redirect URLs: add `https://ankitpani8.github.io/dynora/**` and `http://localhost:5173/**`
 3. **Hosting:** GitHub → repo Settings → Pages → Build and deployment → Source: **GitHub Actions**. Then re-run the "Deploy web app" workflow (Actions tab).
 
-The app is then live at **https://ankitpani8.github.io/family-kosh/**, and each push builds a new APK under **Releases**:
-`https://github.com/ankitpani8/family-kosh/releases/latest/download/family-kosh.apk`
+The app is then live at **https://ankitpani8.github.io/dynora/**, and each push builds a new APK under **Releases**:
+`https://github.com/ankitpani8/dynora/releases/latest/download/dynora.apk`
 
 ### Optional: stable APK signing
 Without this, each APK is signed with a throwaway key, so installing a newer APK over an older one fails and you uninstall first (your data lives in Supabase, so you just sign in again). To make updates install in place, create a key once and add four repository secrets:
 
 ```bash
-keytool -genkeypair -v -keystore kosh.jks -alias kosh -keyalg RSA -keysize 2048 -validity 10000
-base64 -w0 kosh.jks   # → KOSH_KEYSTORE_BASE64
+keytool -genkeypair -v -keystore dynora.jks -alias dynora -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 dynora.jks   # → DYNORA_KEYSTORE_BASE64
 ```
-Secrets: `KOSH_KEYSTORE_BASE64`, `KOSH_KEYSTORE_PASSWORD`, `KOSH_KEY_ALIAS` (`kosh`), `KOSH_KEY_PASSWORD`. Keep `kosh.jks` safe; it's also what a Play Store upload would need.
+Secrets: `DYNORA_KEYSTORE_BASE64`, `DYNORA_KEYSTORE_PASSWORD`, `DYNORA_KEY_ALIAS` (`dynora`), `DYNORA_KEY_PASSWORD`. Keep `dynora.jks` safe; it's also what a Play Store upload would need.
 
 ### Optional: Claude second opinion
 ```bash
@@ -88,13 +88,13 @@ npm run android:apk  # needs the Android SDK locally; CI does this for you
 ```bash
 createdb e2e && psql -d e2e -f supabase/tests/shim.sql -f supabase/migrations/0001_init.sql
 PGDATABASE=e2e node e2e/server.mjs &
-VITE_SUPABASE_URL=http://127.0.0.1:54321 VITE_SUPABASE_ANON_KEY=test npx vite build --outDir /tmp/kosh-e2e
-npx vite preview --outDir /tmp/kosh-e2e --port 4174 &
+VITE_SUPABASE_URL=http://127.0.0.1:54321 VITE_SUPABASE_ANON_KEY=test npx vite build --outDir /tmp/dynora-e2e
+npx vite preview --outDir /tmp/dynora-e2e --port 4174 &
 node e2e/journey.cjs http://127.0.0.1:4174/
 ```
 
 ## Moving data in
 
-Settings → Import takes a Family Kosh export: the JSON from the earlier claude.ai artifact, or a copy someone made with "Share a copy" on their People screen (as a file or pasted text). You choose whether one of the people is you and which family they join. Run each import once.
+Settings → Import takes a Dynora export: the JSON from the earlier claude.ai artifact, or a copy someone made with "Share a copy" on their People screen (as a file or pasted text). You choose whether one of the people is you and which family they join. Run each import once.
 
 **Sharing a person between families:** the live way is a hand-over. Whoever manages them taps "Hand over"; the person signs up and enters the code, then joins any other family with its invite code. They're then one profile, visible in every family they belong to. "Share a copy" is a snapshot for when that isn't possible.

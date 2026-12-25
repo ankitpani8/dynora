@@ -1,4 +1,4 @@
--- Family Kosh schema.
+-- Dynora schema.
 -- Model: every account owns a "self" person. An account can also manage people who have no login
 -- (for example parents). Families are opt-in groups of people; being in a family lets its members
 -- see each other's (non-private) holdings and goals. Only the person, or whoever manages them, can edit.

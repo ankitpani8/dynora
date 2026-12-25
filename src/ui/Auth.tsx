@@ -49,7 +49,7 @@ export function Auth() {
   return (
     <div className="auth wrap">
       <div className="card">
-        <div className="brand"><span className="seal" aria-hidden="true">₹</span>Family Kosh</div>
+        <div className="brand"><span className="seal" aria-hidden="true">₹</span>Dynora</div>
         <div>
           <h1>{mode === "signin" ? "Sign in" : mode === "signup" ? "Create your account" : "Reset your password"}</h1>
           <p className="muted small">{mode === "signup" ? "Your money stays yours. Join a family group later to share it." : "Your family's money, in one place."}</p>
@@ -97,7 +97,7 @@ function NotConfigured() {
   return (
     <div className="auth wrap">
       <div className="card">
-        <div className="brand"><span className="seal" aria-hidden="true">₹</span>Family Kosh</div>
+        <div className="brand"><span className="seal" aria-hidden="true">₹</span>Dynora</div>
         <h1>Almost there</h1>
         <p className="small">This build doesn't know which database to use yet. Set <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (see the README) and rebuild.</p>
       </div>

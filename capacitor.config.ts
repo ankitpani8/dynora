@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "in.familykosh.app",
-  appName: "Family Kosh",
+  appId: "in.dynora.app",
+  appName: "Dynora",
   webDir: "dist",
   android: { allowMixedContent: false },
 };

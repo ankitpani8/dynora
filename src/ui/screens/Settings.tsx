@@ -75,7 +75,7 @@ export function Settings() {
 
       <section className="panel span2">
         <h2>Import</h2>
-        <p className="muted small">Bring in people, holdings with their history, unit prices and goals from a Family Kosh export: your old artifact file, or a copy someone shared from their People screen. Run each import once; running it twice adds everything twice.</p>
+        <p className="muted small">Bring in people, holdings with their history, unit prices and goals from a Dynora export: your old artifact file, or a copy someone shared from their People screen. Run each import once; running it twice adds everything twice.</p>
         <button id="open-import" className="btn ghost" style={{ justifySelf: "start" }} onClick={() => setImporting(true)}>Import a file or text</button>
       </section>
       {importing && <ImportSheet onClose={() => setImporting(false)} />}
@@ -115,7 +115,7 @@ function Install() {
   if (standalone) return <p className="small">You're using the installed app.</p>;
   return (
     <div style={{ display: "grid", gap: 8 }}>
-      {ready && <button className="btn" style={{ justifySelf: "start" }} onClick={async () => { await deferred?.prompt(); deferred = null; setReady(false); }}>Install Family Kosh</button>}
+      {ready && <button className="btn" style={{ justifySelf: "start" }} onClick={async () => { await deferred?.prompt(); deferred = null; setReady(false); }}>Install Dynora</button>}
       <p className="small"><b>Android (Chrome):</b> menu ⋮ → Install app. Or install the APK from the GitHub Releases page.</p>
       <p className="small"><b>iPhone (Safari):</b> Share → Add to Home Screen.</p>
       <p className="small"><b>Desktop (Chrome/Edge):</b> the install icon in the address bar.</p>

@@ -112,14 +112,14 @@ export function People() {
 
       {claim && (
         <Modal title={`Hand over ${claim.name}`} onClose={() => setClaim(null)}>
-          <p>Share this code with {claim.name} (or whoever will log in as them). They sign up for Family Kosh, go to People, and enter it under "Take over a profile". Their profile, holdings and goals move to their login and you stop managing them. The code works once and expires in 7 days.</p>
+          <p>Share this code with {claim.name} (or whoever will log in as them). They sign up for Dynora, go to People, and enter it under "Take over a profile". Their profile, holdings and goals move to their login and you stop managing them. The code works once and expires in 7 days.</p>
           <CopyCode code={claim.code} />
           <div className="actions"><button className="btn" onClick={() => setClaim(null)}>Done</button></div>
         </Modal>
       )}
       {invite && (
         <Modal title={`Invite to ${invite.name}`} onClose={() => setInvite(null)}>
-          <p>Share this code. The person signs up for Family Kosh with their own login, goes to People, and enters it under "Join a family". Joining shares their non-private holdings and goals with the family. The code works for 7 days.</p>
+          <p>Share this code. The person signs up for Dynora with their own login, goes to People, and enters it under "Join a family". Joining shares their non-private holdings and goals with the family. The code works for 7 days.</p>
           <CopyCode code={invite.code} />
           <div className="actions"><button className="btn" onClick={() => setInvite(null)}>Done</button></div>
         </Modal>
@@ -219,7 +219,7 @@ function ClaimBox() {
   return (
     <section className="panel span2">
       <h2>Take over a profile</h2>
-      <p className="muted small">If someone has been managing your money in Family Kosh, they can give you a hand-over code. Entering it moves that profile, with its holdings and goals, to your login. Anything you've already added yourself is merged in.</p>
+      <p className="muted small">If someone has been managing your money in Dynora, they can give you a hand-over code. Entering it moves that profile, with its holdings and goals, to your login. Anything you've already added yourself is merged in.</p>
       <form onSubmit={submit} className="row" style={{ alignItems: "end" }}>
         <label className="field" style={{ flex: "1 1 180px" }}>Hand-over code<input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} autoCapitalize="characters" /></label>
         <button className="btn ghost">Take over</button>

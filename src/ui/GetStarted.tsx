@@ -6,7 +6,7 @@ import { useSheet } from "./sheets";
 import { ImportSheet } from "./ImportExport";
 import { JoinBox, NewFamily } from "./screens/People";
 
-const key = (uid: string) => `kosh:getstarted:hidden:${uid}`;
+const key = (uid: string) => `dynora:getstarted:hidden:${uid}`;
 
 export function GetStarted({ go }: { go: (tab: string) => void }) {
   const { ledger, remote, selfId } = useData();
@@ -36,7 +36,7 @@ export function GetStarted({ go }: { go: (tab: string) => void }) {
   return (
     <section className="panel span2" id="get-started" aria-label="Get started">
       <div className="panel-h">
-        <div><h2>{allDone ? "You're set up" : "Set up your Family Kosh"}</h2><p className="muted small">{doneCount} of {steps.length} done · {inFamily ? "your family sees your holdings unless you mark them private" : "only you can see your money until you join a family"}</p></div>
+        <div><h2>{allDone ? "You're set up" : "Set up your Dynora"}</h2><p className="muted small">{doneCount} of {steps.length} done · {inFamily ? "your family sees your holdings unless you mark them private" : "only you can see your money until you join a family"}</p></div>
         <button className="linkish" onClick={hide}>{allDone ? "Hide" : "Hide for now"}</button>
       </div>
       <div className="progress"><span style={{ width: `${(doneCount / steps.length) * 100}%` }} /></div>

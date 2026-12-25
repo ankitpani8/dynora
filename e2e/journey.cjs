@@ -8,7 +8,7 @@ const path = require("path");
 
 const APP = process.argv[2] ?? "http://127.0.0.1:4174/";
 const EXPORT = process.argv[3] ?? path.join(__dirname, "fixtures/sample-export.json");
-const SHOTS = process.argv[4] ?? "/tmp/kosh-e2e-shots";
+const SHOTS = process.argv[4] ?? "/tmp/dynora-e2e-shots";
 const X = JSON.parse(fs.readFileSync(EXPORT, "utf8"));
 const M = Object.entries(X.members);
 const ME = (M.find(([, m]) => String(m.relation).toLowerCase() === "me") ?? M[0])[0];

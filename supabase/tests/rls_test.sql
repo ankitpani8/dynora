@@ -41,9 +41,9 @@ select pg_temp.check((select count(*) from price_series) = 0, 'outsider sees no 
 select pg_temp.check((select count(*) from family_invites) = 0, 'outsider cannot read invite codes');
 reset role;
 -- Bina joins with the code.
-do $$ declare c text; begin select code into c from family_invites limit 1; perform set_config('kosh.code', c, false); end $$;
+do $$ declare c text; begin select code into c from family_invites limit 1; perform set_config('dynora.code', c, false); end $$;
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
-select join_family(current_setting('kosh.code'));
+select join_family(current_setting('dynora.code'));
 select pg_temp.check((select count(*) from holdings) = 2, 'member sees family holdings but not private ones');
 select pg_temp.check(not exists (select 1 from holdings where name = 'Asha secret'), 'private holding stays hidden');
 select pg_temp.check((select count(*) from people) = 3, 'member sees all family people');
@@ -62,9 +62,9 @@ reset role;
 select pg_temp.check((select count(*) from family_members where role = 'admin') = 1, 'still exactly one admin');
 
 -- Chet, a stranger, claims Mother with the claim code: data moves with her, Asha loses management.
-do $$ declare c text; begin select code into c from person_claims limit 1; perform set_config('kosh.claim', c, false); end $$;
+do $$ declare c text; begin select code into c from person_claims limit 1; perform set_config('dynora.claim', c, false); end $$;
 set role authenticated; set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000c';
-select claim_person(current_setting('kosh.claim'));
+select claim_person(current_setting('dynora.claim'));
 select pg_temp.check((select name from people where user_id = auth.uid()) = 'Mother', 'claim makes the person the caller''s self');
 select pg_temp.check((select count(*) from holdings where name = 'Mother FD') = 1, 'claimed person keeps her holdings');
 select pg_temp.check((select count(*) from people where name = 'Chet') = 0, 'empty starter profile is merged away');

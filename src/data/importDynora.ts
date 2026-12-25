@@ -1,10 +1,10 @@
-// Import a Family Kosh export (the JSON the earlier claude.ai artifact stored) into this account.
+// Import a Dynora export (the JSON the earlier claude.ai artifact stored) into this account.
 // The person marked as "me" becomes the signed-in account's self; everyone else becomes a person you manage.
 import { sb } from "../lib/supabase";
 import { addMember, createFamily, newId, recordPrice, recordSnapshot, saveGoal, savePerson } from "./api";
 
 type Doc = Record<string, any>;
-export interface KoshExport {
+export interface DynoraExport {
   members: Record<string, Doc>;
   holdings: Record<string, Doc>;
   prices: Record<string, Doc>;
@@ -12,19 +12,19 @@ export interface KoshExport {
   config?: Doc;
 }
 
-export function parseExport(text: string): KoshExport {
+export function parseExport(text: string): DynoraExport {
   const j = JSON.parse(text);
   for (const k of ["members", "holdings", "prices", "goals"]) if (!j[k] || typeof j[k] !== "object") throw new Error(`The file has no "${k}" section.`);
-  return j as KoshExport;
+  return j as DynoraExport;
 }
 
-export function guessMe(x: KoshExport): string | null {
+export function guessMe(x: DynoraExport): string | null {
   const e = Object.entries(x.members);
   return (e.find(([, m]) => String(m.relation).toLowerCase() === "me") ?? e[0])?.[0] ?? null;
 }
 
-export async function importKosh(
-  x: KoshExport,
+export async function importDynora(
+  x: DynoraExport,
   opts: {
     userId: string;
     selfId: string;

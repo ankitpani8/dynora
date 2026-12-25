@@ -60,7 +60,7 @@ export function Shell() {
       <header className="top">
         <div className="wrap">
           <div className="topbar">
-            <div className="brand"><span className="seal" aria-hidden="true">₹</span>Family Kosh</div>
+            <div className="brand"><span className="seal" aria-hidden="true">₹</span>Dynora</div>
             <div className={"sync " + status}><i /><span>{offline ? `Offline · saved ${remote ? fmtDate(remote.fetchedAt.slice(0, 10)) : ""}` : loading ? "Syncing…" : "Synced"}</span></div>
             <button className="tab" style={{ padding: 6 }} aria-label="Settings" aria-current={tab === "settings" ? "page" : undefined} onClick={() => go("settings")}><Icon d={TABS[5].icon} /></button>
           </div>

@@ -1,21 +1,21 @@
 apply plugin: 'com.android.application'
 
 // CI supplies these; local builds fall back to version 1 and the debug key.
-def koshVersionCode = Integer.parseInt(System.getenv("KOSH_VERSION_CODE") ?: "1")
-def koshVersionName = System.getenv("KOSH_VERSION_NAME") ?: "1.0"
-def koshKeystore = System.getenv("KOSH_KEYSTORE_PATH")
-def koshHasKey = koshKeystore != null && new File(koshKeystore).exists()
+def dynoraVersionCode = Integer.parseInt(System.getenv("DYNORA_VERSION_CODE") ?: "1")
+def dynoraVersionName = System.getenv("DYNORA_VERSION_NAME") ?: "1.0"
+def dynoraKeystore = System.getenv("DYNORA_KEYSTORE_PATH")
+def dynoraHasKey = dynoraKeystore != null && new File(dynoraKeystore).exists()
 
 android {
-    namespace "in.familykosh.app"
+    namespace "in.dynora.app"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "in.familykosh.app"
+        applicationId "in.dynora.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI passes the run number so every build installs as an update.
-        versionCode koshVersionCode
-        versionName koshVersionName
+        versionCode dynoraVersionCode
+        versionName dynoraVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -27,17 +27,17 @@ android {
         // A stable release key comes from CI secrets. Without it, release builds fall back to the debug key
         // so the APK still installs (updates then need an uninstall when the key changes).
         release {
-            if (koshHasKey) {
-                storeFile file(koshKeystore)
-                storePassword System.getenv("KOSH_KEYSTORE_PASSWORD")
-                keyAlias System.getenv("KOSH_KEY_ALIAS")
-                keyPassword System.getenv("KOSH_KEY_PASSWORD")
+            if (dynoraHasKey) {
+                storeFile file(dynoraKeystore)
+                storePassword System.getenv("DYNORA_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("DYNORA_KEY_ALIAS")
+                keyPassword System.getenv("DYNORA_KEY_PASSWORD")
             }
         }
     }
     buildTypes {
         release {
-            signingConfig koshHasKey ? signingConfigs.release : signingConfigs.debug
+            signingConfig dynoraHasKey ? signingConfigs.release : signingConfigs.debug
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

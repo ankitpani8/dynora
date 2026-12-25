@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Family Kosh</string>
-    <string name="title_activity_main">Family Kosh</string>
-    <string name="package_name">in.familykosh.app</string>
-    <string name="custom_url_scheme">in.familykosh.app</string>
+    <string name="app_name">Dynora</string>
+    <string name="title_activity_main">Dynora</string>
+    <string name="package_name">in.dynora.app</string>
+    <string name="custom_url_scheme">in.dynora.app</string>
 </resources>
