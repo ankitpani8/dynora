@@ -60,17 +60,17 @@ Without it, the rules engine works as normal and the button explains that the re
 
 ### Optional: InvestBot signals
 1. Supabase → SQL Editor → paste `supabase/migrations/0002_signal_contract.sql` → Run (once).
-2. In InvestBot, `python main.py slow kosh` prints an `insert into public.signals …` statement. Paste and run it in the same editor.
+2. In InvestBot, `python main.py slow dynora` prints an `insert into public.signals …` statement. Paste and run it in the same editor.
 
-A signal carries a status, and Kosh acts on it accordingly (`src/engine/signal.ts`):
+A signal carries a status, and Dynora acts on it accordingly (`src/engine/signal.ts`):
 
-| status | what Kosh does |
+| status | what Dynora does |
 |---|---|
 | `research`, `paper` | shows it on the Plan screen, changes nothing |
 | `live`, 45 days old or newer | applies tilts (at most ±10 points) and lets the stock sleeve take up to 25% of new equity money, for users who opted in |
 | `live`, older | ignores it and says so |
 
-Return and volatility estimates are a separate opt-in and describe the index, never the sleeve's hoped-for edge. Kosh always decides how much goes into equity; InvestBot only decides what sits inside a capped part of it, and never sees anyone's money.
+Return and volatility estimates are a separate opt-in and describe the index, never the sleeve's hoped-for edge. Dynora always decides how much goes into equity; InvestBot only decides what sits inside a capped part of it, and never sees anyone's money.
 
 ## Install
 

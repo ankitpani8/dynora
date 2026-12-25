@@ -1,6 +1,6 @@
 // What an outside signal source (InvestBot) may change, and when. Pure and unit-tested.
 //
-// Kosh decides how much of a household's money goes into equity. InvestBot decides what sits inside a
+// Dynora decides how much of a household's money goes into equity. InvestBot decides what sits inside a
 // capped slice of that equity. A signal moves the plan only when it is live, fresh and opted into;
 // research and paper-trading signals are shown and never acted on.
 import { LT } from "./constants";
