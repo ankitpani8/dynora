@@ -35,5 +35,11 @@ jobs:
       - run: for f in supabase/migrations/*.sql; do psql -v ON_ERROR_STOP=1 -q -f "$f"; done
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rls_test.sql 2>&1 | tee rls.log
       - run: "! grep -q FAILED rls.log"
+      - name: Account deletion
+        run: |
+          createdb deletion
+          psql -d deletion -v ON_ERROR_STOP=1 -q -f supabase/tests/shim.sql
+          for f in supabase/migrations/*.sql; do psql -d deletion -v ON_ERROR_STOP=1 -q -f "$f"; done
+          psql -d deletion -v ON_ERROR_STOP=1 -q -f supabase/tests/delete_account_test.sql
       - name: The fast access rules give everyone the same rights as the original ones
         run: bash supabase/tests/policy_equivalence.sh

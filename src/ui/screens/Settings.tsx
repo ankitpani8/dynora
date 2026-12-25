@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { BUCKET_LABEL, LT, RISK_LABEL, mergeSettings, parseSignal, type Risk, type Settings as S } from "../../engine";
-import { saveSettings } from "../../data/api";
-import { useData, useMutate } from "../../data/store";
+import { deleteAccount, deletionPreview, saveSettings, type PassedOn } from "../../data/api";
+import { forgetDevice, useData, useMutate } from "../../data/store";
 import { supabase } from "../../lib/supabase";
-import { useToast } from "../components/kit";
+import { Modal, useToast } from "../components/kit";
 import { ImportSheet } from "../ImportExport";
 
 export function Settings() {
@@ -17,6 +17,7 @@ export function Settings() {
   const [useSignals, setUseSignals] = useState(!!remote?.profile?.settings?.useSignals);
   const [useAssumptions, setUseAssumptions] = useState(!!remote?.profile?.settings?.useSignalAssumptions);
   const [importing, setImporting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => { if (!cfg) setCfg(own()); }, [remote, cfg]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!ledger || !remote || !cfg || !session) return null;
   const signal = parseSignal(remote.signal);
@@ -73,6 +74,7 @@ export function Settings() {
         <p className="small">Signed in as <b>{session.user.email}</b></p>
         <ChangePassword />
         <button className="btn ghost" style={{ justifySelf: "start" }} onClick={() => supabase?.auth.signOut()}>Sign out</button>
+        <button id="open-delete" className="btn danger" style={{ justifySelf: "start" }} onClick={() => setLeaving(true)}>Delete my account</button>
       </section>
 
       <section className="panel">
@@ -85,8 +87,47 @@ export function Settings() {
         <p className="muted small">Bring in people, holdings with their history, unit prices and goals from a Dynora export: your old artifact file, or a copy someone shared from their People screen. Run each import once; running it twice adds everything twice.</p>
         <button id="open-import" className="btn ghost" style={{ justifySelf: "start" }} onClick={() => setImporting(true)}>Import a file or text</button>
       </section>
+      {leaving && <DeleteAccount email={session.user.email ?? ""} userId={remote.userId} onClose={() => setLeaving(false)} />}
       {importing && <ImportSheet onClose={() => setImporting(false)} />}
     </div>
+  );
+}
+
+function DeleteAccount({ email, userId, onClose }: { email: string; userId: string; onClose: () => void }) {
+  const toast = useToast();
+  const [managed, setManaged] = useState<PassedOn[] | null | undefined>(undefined);
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { deletionPreview().then(setManaged, (e) => { toast(e.message, true); onClose(); }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const kept = managed?.filter((m) => m.passes_to) ?? [];
+  const lost = managed?.filter((m) => !m.passes_to) ?? [];
+  return (
+    <Modal title="Delete my account" onClose={onClose}>
+      {managed === undefined ? <p className="muted">Checking who depends on this account…</p>
+        : managed === null ? <p>This needs a database update first (migration 0004).</p> : (
+        <form style={{ display: "grid", gap: 10 }} onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          try {
+            await deleteAccount(email, pw);
+            await forgetDevice(userId);
+            await supabase?.auth.signOut({ scope: "local" });
+          } catch (err) {
+            toast(err instanceof Error ? err.message : String(err), true);
+            setBusy(false);
+          }
+        }}>
+          <p>Your login, profile, goals and holdings are deleted for good. Money you own together with someone stays with them.</p>
+          {kept.length > 0 && <div><p><b>Passed on, with all their holdings (private ones too) and goals:</b></p>
+            <ul>{kept.map((m, i) => <li key={i}>{m.name} → {m.passes_to}</li>)}</ul></div>}
+          {lost.length > 0 && <div><p><b>Deleted with you, because nobody else in their family has a login:</b></p>
+            <ul>{lost.map((m, i) => <li key={i}>{m.name}</li>)}</ul>
+            <p className="muted small">To keep them, first hand them over or export a copy on the People screen.</p></div>}
+          <label className="field">Your password<input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} /></label>
+          <div className="row"><button className="btn danger" disabled={busy || !pw}>{busy ? "Deleting…" : "Delete everything of mine"}</button>
+            <button type="button" className="btn ghost" onClick={onClose}>Keep my account</button></div>
+        </form>)}
+    </Modal>
   );
 }
 

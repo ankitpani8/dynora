@@ -1,7 +1,7 @@
 // App-wide data: the signed-in session, everything it can see, the chosen view, and live updates.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { get as idbGet, set as idbSet } from "idb-keyval";
+import { del as idbDel, get as idbGet, set as idbSet } from "idb-keyval";
 import { supabase } from "../lib/supabase";
 import { todayIso, type Ledger } from "../engine";
 import { loadRemote } from "./api";
@@ -27,6 +27,11 @@ interface DataState {
 const Ctx = createContext<DataState | null>(null);
 
 const cacheKey = (uid: string) => `dynora:remote:${uid}`;
+/** Forget what this device keeps about an account that no longer exists. */
+export async function forgetDevice(uid: string) {
+  await idbDel(cacheKey(uid)).catch(() => {});
+  try { for (const k of Object.keys(localStorage)) if (k.startsWith("dynora:")) localStorage.removeItem(k); } catch { /* storage unavailable */ }
+}
 const scopeKey = "dynora:scope";
 const REFRESH_AFTER = 30_000; // coming back to the app reloads data older than this
 

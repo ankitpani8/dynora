@@ -17,7 +17,7 @@ const TABLES = {
   holdings: ["id"], holding_owners: ["holding_id", "person_id"], holding_snapshots: ["holding_id", "d"],
   goals: ["id"], goal_links: ["goal_id", "holding_id"], signals: ["id"],
 };
-const RPCS = new Set(["join_family", "claim_person", "record_snapshot", "record_price", "my_data", "take_ai_credit"]);
+const RPCS = new Set(["join_family", "claim_person", "record_snapshot", "record_price", "my_data", "take_ai_credit", "account_deletion_preview", "delete_my_account"]);
 const MAX_ROWS = 1000; // Supabase's default: longer answers are cut off without a word
 const ident = (s) => {
   if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw Object.assign(new Error(`bad identifier ${s}`), { status: 400 });

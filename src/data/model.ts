@@ -8,7 +8,7 @@ export interface PersonRow {
   id: string; user_id: string | null; manager_id: string | null; name: string; relation: string; color: string;
   risk: Risk; income: number; expenses: number | null; notes: string; sort: number;
 }
-export interface FamilyRow { id: string; name: string; created_by: string }
+export interface FamilyRow { id: string; name: string; created_by: string | null }
 export interface MemberRow { family_id: string; person_id: string; role: "admin" | "member" }
 export interface HoldingRow {
   id: string; created_by: string | null; name: string; cls: HoldingClass; place: string; mode: "value" | "units";

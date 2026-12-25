@@ -34,11 +34,11 @@ Rule of thumb: 300,000 people opening the app 3 times a day is about 10 a second
 4. **How much money the sleeve can hold.** 30 shares can absorb roughly Rs 150 crore (orders under 10% of a day's trading, one day).
    One million users with Rs 10,000 each is Rs 1,000 crore. InvestBot now sends this limit as `capacity_crore`.
    For a mass audience the app should recommend index funds, which it already does for the rest of the equity.
-5. **Deleting an account fails today** (the database refuses, because a person must have a login or a manager). It must work before a public
-   launch. Decision needed: when someone leaves, do the people they manage go to another family admin, or are they deleted too?
+5. **Deleting an account** (done, migration `0004_delete_account.sql`, decided 2026-12-25): the people someone manages pass to another family
+   admin and are deleted only when nobody in their family has a login. Money owned together stays with the other owners.
 6. **Sign-up emails** need your own mail provider in Supabase; its built-in sender is for testing.
 7. **Market data licence.** NSE prices are free to download for own use. Check the licence before showing or reselling them.
 
 ## Next steps, in this order
-Run `0003_scale.sql`; decide 5; error reporting and a restore drill for backups; hosting; then invite the first 100 outsiders. The next
+Run `0004_delete_account.sql`; error reporting and a restore drill for backups; hosting; then invite the first 100 outsiders. The next
 real limit is learned from them, not from a synthetic test.

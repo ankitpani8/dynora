@@ -202,6 +202,31 @@ async function heroValue(page) { return (await page.locator(".hero .big").innerT
   const ownerHero2 = await heroValue(owner.page);
   check(ownerHero2 === ownerHero, `owner: family net worth unchanged after the hand-over (${ownerHero2})`);
 
+  // ── 5. The relative deletes his account: his copy of the partner passes to the partner, who becomes admin ──
+  await go(relative.page, "settings");
+  await relative.page.click("#open-delete");
+  const bye = relative.page.locator(".sheet");
+  if (process.env.NO_DELETE) check(/database update/.test(await bye.innerText().catch(() => "")) || (await bye.getByText("database update").waitFor().then(() => true)), "relative: without migration 0004 the app says so");
+  else {
+    await bye.getByText("Passed on").waitFor();
+    check((await bye.locator("li").allInnerTexts()).every((t) => new RegExp("→ " + esc(partnerName)).test(t)), "relative: sees who will take over the people he manages");
+    await bye.locator("input[type=password]").fill("wrong-password");
+    await bye.getByRole("button", { name: "Delete everything of mine" }).click();
+    check(/Nothing was deleted/.test(await toast(relative.page, /password/)), "relative: a wrong password deletes nothing");
+    await bye.locator("input[type=password]").fill("test-password-123");
+    await bye.getByRole("button", { name: "Delete everything of mine" }).click();
+    await relative.page.locator("header.top").waitFor({ state: "detached" });
+    check((await relative.page.locator("input[type=password]").count()) > 0, "relative: is signed out for good");
+    await partner.page.reload();
+    await partner.page.locator("header.top").waitFor();
+    await partner.page.waitForTimeout(1200);
+    await partner.page.locator(".scopebar").getByRole("button", { name: "Relative family" }).click();
+    await go(partner.page, "holdings");
+    const both = partner.page.locator(".hold", { hasText: partnerOnly });
+    check((await both.count()) === 2 && (await both.getByRole("button", { name: "Edit" }).count()) === 2, "partner: now looks after the copy he managed");
+    check(!/Relative\b(?! family)/.test(await mainText(partner.page)), "partner: he is gone from her family");
+  }
+
   await browser.close();
   console.log(`\n${results.filter((r) => r[0]).length}/${results.length} checks passed`);
   if (errors.length) console.log("Page errors:\n" + errors.slice(0, 15).join("\n"));

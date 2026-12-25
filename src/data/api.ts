@@ -76,6 +76,25 @@ export const saveSettings = (userId: string, settings: StoredSettings) =>
   ok(sb().from("profiles").update({ settings }).eq("id", userId));
 export const saveDisplayName = (userId: string, display_name: string) => ok(sb().from("profiles").update({ display_name }).eq("id", userId));
 
+// ── deleting the account (migration 0004) ──
+export interface PassedOn { name: string; passes_to: string | null }
+/** The people this account manages, and who would take each of them over. null: the database can't delete accounts yet. */
+export async function deletionPreview(): Promise<PassedOn[] | null> {
+  const { data, error, status } = await sb().rpc("account_deletion_preview");
+  if (error) {
+    if (status === 404) return null;
+    throw new Error(error.message);
+  }
+  return (data as PassedOn[]) ?? [];
+}
+export async function deleteAccount(email: string, password: string): Promise<void> {
+  const c = sb();
+  const check = await c.auth.signInWithPassword({ email, password });
+  if (check.error) throw new Error("That password isn't right. Nothing was deleted.");
+  const { error } = await c.rpc("delete_my_account");
+  if (error) throw new Error(error.message);
+}
+
 // ── people ──
 type PersonInput = Pick<Person, "name" | "relation" | "color" | "risk" | "income" | "expenses" | "notes">;
 export async function savePerson(userId: string, p: PersonInput, id?: string): Promise<string> {
