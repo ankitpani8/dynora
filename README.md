@@ -7,6 +7,7 @@ A family money ledger that runs as a web app, an installable PWA (Android, iPhon
 - **Next month's cash flow** per person, with contributions charged to whoever pays them (for example a monthly gift into a parent's FD).
 - **Goals** that count savings already set aside and money already flowing in.
 - **Where the next rupee goes**: a deterministic rules engine (emergency fund → goals under 7 years → fill the asset type furthest below target), with a status-gated signal as the hook for InvestBot.
+- **Yearly check**: when a slot is over 5 points off target and a year of new money can't fix it, what to sell and buy, and what the tax would be. Emergency money, overspending and near goals come first; monthly signal tilts never cause a sale.
 - **Simulator**: a Monte Carlo of each strategy for new money, with bad/median/good outcomes per asset type and the odds of paying for goals on time.
 - **Everyone has their own login.** Families are opt-in groups. People without a login (for example parents) can be managed by someone else, and can take over their own profile later with a hand-over code.
 

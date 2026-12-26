@@ -58,7 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   incomeGrowth: 7,
   targets: {
     conservative: { equity: 20, debt: 60, gold: 10, cash: 10, intl: 0 },
-    balanced: { equity: 50, debt: 30, gold: 10, cash: 5, intl: 5 },
+    balanced: { equity: 45, debt: 30, gold: 15, cash: 5, intl: 5 },
     growth: { equity: 65, debt: 15, gold: 7, cash: 3, intl: 10 },
   },
   assumptions: {

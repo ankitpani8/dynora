@@ -3,7 +3,7 @@
 // whose own twins must follow the same rule (tests/fixtures/dynora_rule.json there).
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applySignal, CLASSES, LT, mergeSettings, parseSignal, recommend, scopeCashflow, simulate, splitEquity, targetWeights } from "./index";
+import { applySignal, CLASSES, factor, liqOf, LT, mergeSettings, parseSignal, rebalance, recommend, scopeCashflow, simulate, splitEquity, targetWeights, valueOf } from "./index";
 import type { Goal, Holding, HoldingClass, Ledger, LongTermBucket, Person, Risk } from "./types";
 
 const env = (globalThis as any).process?.env ?? {};
@@ -76,6 +76,35 @@ describe("digital twins", () => {
     }
     expect(wrong).toEqual([]);
     expect(advised).toBeGreaterThan(N / 4);
+  }, 600_000);
+
+  it("never tells anyone to sell what they can't, or to buy with money the tax will take", () => {
+    const wrong: string[] = [];
+    let sold = 0;
+    for (let i = 0; i < N && wrong.length < 10; i++) {
+      const l = household(i + 1);
+      const linked = new Set(l.goals.flatMap((g) => g.linked));
+      for (const p of l.people) {
+        const say = (m: string) => wrong.push(`household ${i + 1}, ${p.name}: ${m}`);
+        const paid = i % 2 ? Object.fromEntries(l.holdings.map((h) => [h.id, (h.value ?? 0) * (i % 3)])) : {};
+        const x = rebalance(l, p.id, paid), plan = recommend(l, p.id);
+        if (x.state !== "sell") { if (x.sales.length || x.buys.length) say("trades without a reason"); continue; }
+        sold++;
+        if (plan.emergency.need - plan.emergency.liquid >= 500) say("sells while the emergency money is short");
+        const raised = x.sales.reduce((s, q) => s + q.amount, 0), spent = x.buys.reduce((s, q) => s + q.amount, 0);
+        if (![raised, spent, x.tax.min, x.tax.max, ...LT.map((b) => x.after[b])].every(Number.isFinite)) say("a number is missing or infinite");
+        if (x.tax.min < 0 || x.tax.min > x.tax.max) say("the tax range is upside down");
+        if (spent + x.tax.max > raised + 1) say(`buys ${spent} and pays ${x.tax.max} with ${raised}`);
+        for (const q of x.sales) {
+          if (linked.has(q.holding.id) || !["instant", "week"].includes(liqOf(q.holding))) say("sells goal savings or locked money");
+          if (q.amount > (valueOf(l, q.holding) ?? 0) * factor(q.holding, new Set([p.id])) + 1) say("sells more than they own");
+        }
+        if (LT.some((b) => x.after[b] < -1)) say("sells into the emergency money");
+        if (LT.some((b) => x.off[b] > 0 && x.after[b] > plan.current[b] + 1)) say("buys more of what is over");
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(sold).toBeGreaterThan(N / 20);
   }, 600_000);
 
   it("projects them without impossible results", () => {

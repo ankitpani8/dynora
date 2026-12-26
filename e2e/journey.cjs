@@ -79,6 +79,10 @@ async function heroValue(page) { return (await page.locator(".hero .big").innerT
   check(ownerHero !== "₹0", `owner: family net worth is shown (${ownerHero})`);
   await shot(owner.page, "1-owner-overview.png");
 
+  await go(owner.page, "plan");
+  check(/Yearly check/.test(await mainText(owner.page)), "owner: Plan shows the yearly check");
+  await shot(owner.page, "1b-owner-plan.png");
+
   // Rename the family (everyone later must see the new name).
   await go(owner.page, "people");
   await owner.page.getByRole("button", { name: "Rename" }).click();

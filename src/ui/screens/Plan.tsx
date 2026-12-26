@@ -6,6 +6,7 @@ import { useData } from "../../data/store";
 import { fmtMonth, inr, pct, short } from "../../lib/format";
 import { Dot, bcolor } from "../components/kit";
 import { useSheet } from "../sheets";
+import { YearlyCheck } from "./Rebalance";
 
 export function Plan({ go }: { go: (tab: string) => void }) {
   const { ledger, remote, scope, selfId } = useData();
@@ -109,6 +110,8 @@ export function Plan({ go }: { go: (tab: string) => void }) {
             </p>
           </section>
         )}
+
+        <YearlyCheck key={person.id} ledger={ledger} personId={person.id} />
 
         <InvestBot equity={r.steps.filter((s) => s.kind === "Long-term" && s.bucket === "equity").reduce((t, s) => t + s.amount, 0)} />
 
